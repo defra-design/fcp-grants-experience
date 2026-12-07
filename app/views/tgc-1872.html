@@ -1,0 +1,144 @@
+{% extends "layouts/main.html" %}
+
+{% from "govuk/components/input/macro.njk" import govukInput %}
+{% from "govuk/components/pagination/macro.njk" import govukPagination %}
+
+{% set pageName = "Select all the eligible land parcels for the location of your woodland" %}
+{% set mainClasses = "govuk-!-padding-top-9" %}
+{% set bodyClasses = "app-land-parcels" %}
+
+{% block content %}
+
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+
+      <span class="govuk-caption-l">About your woodland</span>
+      <h1 class="govuk-heading-l">
+        Select all the eligible land parcels for the location of your woodland
+      </h1>
+
+      <p class="govuk-body govuk-!-margin-bottom-6">
+        You must include all woodland on your holding in your application. A holding is all the land in the same geographical location that is managed as a unit.
+      </p>
+
+      <p class="govuk-body govuk-!-margin-bottom-6">
+        For larger holdings, this is all woodland within the same geographical location.
+      </p>
+
+      <p class="govuk-body">
+        The land parcels must be entirely within England and the land must be woodland. Woodland is defined as an area of land that:
+      </p>
+
+      <ul class="govuk-list govuk-list--bullet govuk-!-margin-bottom-6">
+        <li>is at least 0.5 hectares</li>
+        <li>has an average width of at least 20 metres</li>
+        <li>is a group or line of trees that are, or will reach, at least 5 metres in height</li>
+        <li>has a crown cover of more than 20% of the ground area</li>
+      </ul>
+
+      <p class="govuk-body govuk-!-margin-bottom-9">
+        To find out more about land that is eligible for a WMP read
+        <a class="govuk-link" href="#" rel="noreferrer noopener" target="_blank">Applicant's guide: PA3 Woodland management plan 2026 guidance (opens in new tab)</a>.
+      </p>
+
+      <form method="get" action="/tgc-1872">
+        {{ govukInput({
+          label: {
+            text: "Search by land parcel reference",
+            classes: "govuk-label--m"
+          },
+          hint: {
+            text: "For example PF 2617 0561 or 0561"
+          },
+          id: "parcel-reference",
+          name: "parcel-reference",
+          classes: "app-parcel-search__input",
+          formGroup: {
+            classes: "govuk-!-margin-bottom-4",
+            afterInput: {
+              html: '<button class="app-parcel-search__button" type="submit"><img src="/public/images/icon-search.svg" alt="" width="20.3765" height="20"><span class="govuk-visually-hidden">Search</span></button>'
+            }
+          },
+          inputWrapper: {
+            classes: "app-parcel-search__wrapper"
+          }
+        }) }}
+      </form>
+
+      <div class="app-parcel-actions">
+        <a class="govuk-link app-parcel-actions__link" href="/tgc-1872/map">
+          <img src="/public/images/icon-map-marker.svg" alt="" width="24" height="24">
+          Show as a map
+        </a>
+        <a class="govuk-link app-parcel-actions__link" href="#">
+          <img src="/public/images/icon-select.svg" alt="" width="17.7678" height="10.6517">
+          Filters and sort
+        </a>
+      </div>
+
+      <hr class="govuk-section-break govuk-section-break--visible govuk-!-margin-bottom-6">
+
+      <p class="govuk-body-s app-parcel-count">Showing 1 to 8 of 32 parcels</p>
+
+      <table class="govuk-table app-parcel-table">
+        <colgroup>
+          <col class="app-parcel-table__select">
+          <col class="app-parcel-table__reference">
+          <col class="app-parcel-table__size">
+        </colgroup>
+        <thead class="govuk-table__head">
+          <tr class="govuk-table__row">
+            <th scope="col" class="govuk-table__header" colspan="2">Land parcel reference</th>
+            <th scope="col" class="govuk-table__header">Total size</th>
+          </tr>
+        </thead>
+        <tbody class="govuk-table__body">
+          {% for index in range(1, 9) %}
+            <tr class="govuk-table__row">
+              <td class="govuk-table__cell">
+                <div class="govuk-checkboxes govuk-checkboxes--small">
+                  <div class="govuk-checkboxes__item">
+                    <input class="govuk-checkboxes__input" id="parcel-{{ index }}" name="parcels" type="checkbox" value="{{ index }}">
+                    <label class="govuk-label govuk-checkboxes__label" for="parcel-{{ index }}">
+                      <span class="govuk-visually-hidden">Select PF 2617 0561</span>
+                    </label>
+                  </div>
+                </div>
+              </td>
+              <td class="govuk-table__cell">PF 2617 0561</td>
+              <td class="govuk-table__cell">0.1654 ha</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      {{ govukPagination({
+        items: [
+          {
+            number: 1,
+            current: true,
+            href: "/tgc-1872"
+          },
+          {
+            number: 2,
+            href: "/tgc-1872"
+          },
+          {
+            number: 3,
+            href: "/tgc-1872"
+          }
+        ],
+        next: {
+          href: "/tgc-1872",
+          text: "Next"
+        }
+      }) }}
+
+    </div>
+  </div>
+
+{% endblock %}
+
+{% block govukFooter %}
+  {% include "includes/govuk-footer.html" %}
+{% endblock %}

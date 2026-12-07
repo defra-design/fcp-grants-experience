@@ -1,20 +1,39 @@
 {% extends "layouts/main.html" %}
 
-{% set pageName="Home" %}
+{% set pageName = "Farming Grants Experience" %}
+{% set mainClasses = "govuk-!-padding-top-9" %}
+{% set bodyClasses = "app-index" %}
 
 {% block content %}
 
-<div class="govuk-grid-row">
-  <div class="govuk-grid-column-two-thirds">
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
 
-    {% include "govuk-prototype-kit/includes/homepage-top.njk" %}
+      <span class="govuk-caption-xl">Prototypes</span>
+      <h1 class="govuk-heading-xl govuk-!-margin-bottom-9">
+        Farming Grants<br>
+        Experience
+      </h1>
 
-    <h1 class="govuk-heading-xl">
-      {{ serviceName }}
-    </h1>
+      <h2 class="govuk-heading-l">Components</h2>
+      <p class="govuk-body govuk-!-margin-bottom-6">
+        Components are reusable parts of a user interface. Using pre-built, core elements allows government teams to build consistent services.
+      </p>
 
-    {% include "govuk-prototype-kit/includes/homepage-bottom.njk" %}
+      <h2 class="govuk-heading-l">Patterns</h2>
+      <p class="govuk-body govuk-!-margin-bottom-6">
+        Patterns are best practice design solutions for specific user-focused tasks and page types.
+      </p>
+
+      <p class="govuk-body">
+        <a class="govuk-link" href="/tgc-1872">TGC-1872 (Improve land selection on WMP (via map / search)</a>
+      </p>
+
+    </div>
   </div>
-</div>
 
+{% endblock %}
+
+{% block govukFooter %}
+  {% include "includes/govuk-footer.html" %}
 {% endblock %}

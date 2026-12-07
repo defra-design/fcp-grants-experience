@@ -1,0 +1,1228 @@
+{% extends "layouts/main.html" %}
+
+{% from "govuk/components/input/macro.njk" import govukInput %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% set pageName = "Select all the eligible land parcels for the location of your woodland" %}
+{% set mainClasses = "govuk-!-padding-top-9" %}
+{% set bodyClasses = "app-land-parcels im-is-loading" %}
+
+{% block head %}
+  {{ super() }}
+  <link href="/plugin-assets/%40defra%2Finteractive-map/dist/css/index.css" rel="stylesheet" type="text/css">
+  <link href="/plugin-assets/%40defra%2Finteractive-map/plugins/datasets/dist/css/index.css" rel="stylesheet" type="text/css">
+  <link href="/plugin-assets/%40defra%2Finteractive-map/plugins/map-styles/dist/css/index.css" rel="stylesheet" type="text/css">
+{% endblock %}
+
+{% block content %}
+
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+
+      <span class="govuk-caption-l">About your woodland</span>
+      <h1 class="govuk-heading-l">
+        Select all the eligible land parcels for the location of your woodland
+      </h1>
+
+      <p class="govuk-body govuk-!-margin-bottom-6">
+        You must include all woodland on your holding in your application. A holding is all the land in the same geographical location that is managed as a unit.
+      </p>
+
+      <p class="govuk-body govuk-!-margin-bottom-6">
+        For larger holdings, this is all woodland within the same geographical location.
+      </p>
+
+      <p class="govuk-body">
+        The land parcels must be entirely within England and the land must be woodland. Woodland is defined as an area of land that:
+      </p>
+
+      <ul class="govuk-list govuk-list--bullet govuk-!-margin-bottom-6">
+        <li>is at least 0.5 hectares</li>
+        <li>has an average width of at least 20 metres</li>
+        <li>is a group or line of trees that are, or will reach, at least 5 metres in height</li>
+        <li>has a crown cover of more than 20% of the ground area</li>
+      </ul>
+
+      <p class="govuk-body govuk-!-margin-bottom-9">
+        To find out more about land that is eligible for a WMP read
+        <a class="govuk-link" href="#" rel="noreferrer noopener" target="_blank">Applicant's guide: PA3 Woodland management plan 2026 guidance (opens in new tab)</a>.
+      </p>
+
+      <form method="get" action="/tgc-1872/map" id="parcel-search">
+        {{ govukInput({
+          label: {
+            text: "Search by land parcel reference",
+            classes: "govuk-label--m"
+          },
+          hint: {
+            text: "For example PF 2617 0561 or 0561"
+          },
+          id: "parcel-reference",
+          name: "parcel-reference",
+          classes: "app-parcel-search__input",
+          formGroup: {
+            classes: "govuk-!-margin-bottom-4",
+            afterInput: {
+              html: '<button class="app-parcel-search__clear" type="button" id="clear-parcel-input" hidden><img src="/public/images/icon-remove.svg" alt="" width="16" height="16"><span class="govuk-visually-hidden">Clear search</span></button><button class="app-parcel-search__button" type="submit"><img src="/public/images/icon-search.svg" alt="" width="20.3765" height="20"><span class="govuk-visually-hidden">Search</span></button>'
+            }
+          },
+          inputWrapper: {
+            classes: "app-parcel-search__wrapper"
+          }
+        }) }}
+      </form>
+
+      <div class="app-parcel-actions">
+        <a class="govuk-link app-parcel-actions__link" href="#parcel-list" id="toggle-parcel-view">
+          <img src="/public/images/icon-list.svg" alt="" width="24" height="24" id="toggle-parcel-view-icon">
+          <span id="toggle-parcel-view-label">Show as a list</span>
+        </a>
+        <a class="govuk-link app-parcel-actions__link" href="#">
+          <img src="/public/images/icon-select.svg" alt="" width="17.7678" height="10.6517">
+          Filters and sort
+        </a>
+      </div>
+
+      <hr class="govuk-section-break govuk-section-break--visible govuk-!-margin-bottom-6">
+
+      <div class="app-parcel-views">
+        <div id="parcel-no-results" class="app-parcel-no-results" hidden>
+          <p class="app-parcel-no-results__title">No matching land parcels</p>
+          <a class="govuk-link app-parcel-no-results__clear" href="#" id="clear-parcel-search">Clear your search</a>
+        </div>
+        <div id="parcel-map-view">
+          <p class="govuk-body" id="map-search-result" role="status" hidden></p>
+          <div id="map" class="app-map"></div>
+        </div>
+
+        <div id="parcel-list-view" hidden>
+          <p class="govuk-body-s app-parcel-count" id="parcel-list-count">Showing 1 to 8 of 32 parcels</p>
+          <table class="govuk-table app-parcel-table">
+            <colgroup>
+              <col class="app-parcel-table__select">
+              <col class="app-parcel-table__reference">
+              <col class="app-parcel-table__size">
+            </colgroup>
+            <thead class="govuk-table__head">
+              <tr class="govuk-table__row">
+                <th scope="col" class="govuk-table__header" colspan="2">Land parcel reference</th>
+                <th scope="col" class="govuk-table__header">Total size</th>
+              </tr>
+            </thead>
+            <tbody class="govuk-table__body" id="parcel-list-body"></tbody>
+          </table>
+          <nav class="govuk-pagination" id="parcel-list-pagination" aria-label="Pagination"></nav>
+        </div>
+      </div>
+
+      <div id="selected-parcels" class="app-selected-parcels" hidden>
+        <div class="app-selected-parcels__summary">
+          <p class="app-selected-parcels__count" id="selected-parcels-count" aria-live="polite"></p>
+          <a class="govuk-link app-selected-parcels__clear" href="#" id="clear-parcels">Clear all</a>
+        </div>
+        <ul class="app-selected-parcels__list" id="selected-parcels-list"></ul>
+      </div>
+
+      <div id="map-feedback" hidden></div>
+
+      <div id="external-buttons">
+        {{ govukButton({
+          text: "Save and continue",
+          type: "button",
+          classes: "govuk-!-margin-bottom-0",
+          attributes: {
+            id: "save-parcels"
+          }
+        }) }}
+      </div>
+
+    </div>
+  </div>
+
+{% endblock %}
+
+{% block govukFooter %}
+  {% include "includes/govuk-footer.html" %}
+{% endblock %}
+
+{% block pageScripts %}
+  <script src="/public/javascripts/field-parcels.js"></script>
+  <script src="/plugin-assets/%40defra%2Finteractive-map/dist/umd/index.js"></script>
+  <script src="/plugin-assets/%40defra%2Finteractive-map/plugins/datasets/dist/umd/index.js"></script>
+  <script src="/plugin-assets/%40defra%2Finteractive-map/plugins/interact/dist/umd/index.js"></script>
+  <script src="/plugin-assets/%40defra%2Finteractive-map/plugins/map-styles/dist/umd/index.js"></script>
+  <script>
+    var assetPath = '/plugin-assets/%40defra%2Finteractive-map/assets/images'
+    var attribution = 'Contains OS data © Crown copyright and database rights 2026'
+    var mapStyles = [
+      {
+        id: 'outdoor',
+        label: 'Outdoor',
+        url: 'https://raw.githubusercontent.com/OrdnanceSurvey/OS-Vector-Tile-API-Stylesheets/main/OS_VTS_3857_Open_Outdoor.json',
+        thumbnail: assetPath + '/outdoor-map-thumb.jpg',
+        logo: assetPath + '/os-logo.svg',
+        logoAltText: 'Ordnance Survey logo',
+        attribution: attribution,
+        backgroundColor: '#f5f5f0'
+      },
+      {
+        id: 'dark',
+        label: 'Dark',
+        url: 'https://raw.githubusercontent.com/OrdnanceSurvey/OS-Vector-Tile-API-Stylesheets/main/OS_VTS_3857_Open_Dark.json',
+        thumbnail: assetPath + '/dark-map-thumb.jpg',
+        logo: assetPath + '/os-logo-white.svg',
+        logoAltText: 'Ordnance Survey logo',
+        attribution: attribution,
+        mapColorScheme: 'dark',
+        appColorScheme: 'dark'
+      },
+      {
+        id: 'blackWhite',
+        label: 'Black/White',
+        url: 'https://raw.githubusercontent.com/OrdnanceSurvey/OS-Vector-Tile-API-Stylesheets/main/OS_VTS_3857_Open_Black_and_White.json',
+        thumbnail: assetPath + '/black-and-white-map-thumb.jpg',
+        logo: assetPath + '/os-logo-black.svg',
+        logoAltText: 'Ordnance Survey logo',
+        attribution: attribution,
+        backgroundColor: '#f5f5f0'
+      }
+    ]
+
+    var UK_BOUNDS = [[-8.65, 49.86], [1.77, 60.86]]
+
+    function mercatorY (lat) {
+      var sine = Math.sin(lat * Math.PI / 180)
+      return 0.5 - Math.log((1 + sine) / (1 - sine)) / (4 * Math.PI)
+    }
+
+    function ukCoverZoom (width, height) {
+      if (!width || !height) return null
+      var widthFraction = (UK_BOUNDS[1][0] - UK_BOUNDS[0][0]) / 360
+      var heightFraction = Math.abs(mercatorY(UK_BOUNDS[1][1]) - mercatorY(UK_BOUNDS[0][1]))
+      var zoomToFill = function (fraction, pixels) {
+        return Math.log(pixels / (fraction * 512)) / Math.LN2
+      }
+      // Below zoom 6 the basemap leaves an empty band across the bottom of the frame.
+      return Math.max(zoomToFill(widthFraction, width), zoomToFill(heightFraction, height), 6)
+    }
+
+    var datasetsPlugin = defra.datasetsPlugin({
+      datasets: [{
+        id: 'field-parcels',
+        geojson: window.FIELD_PARCELS,
+        minZoom: 12,
+        maxZoom: 24,
+        style: {
+          fill: 'rgba(29, 112, 184, 0.1)',
+          stroke: '#1d70b8',
+          strokeWidth: 2
+        }
+      }]
+    })
+
+    var interactPlugin = defra.interactPlugin({
+      interactionModes: ['selectFeature'],
+      deselectOnClickOutside: true,
+      layers: [
+        { layerId: 'field-parcels', idProperty: 'name', labelProperty: 'name', selectedFill: '#ffdd00' }
+      ]
+    })
+
+    var mapStylesPlugin = defra.mapStylesPlugin({
+      mapStyles: mapStyles,
+      manifest: {
+        buttons: [{
+          id: 'mapStyles',
+          mobile: { slot: 'top-right', showLabel: true, order: 1 },
+          tablet: { slot: 'top-right', showLabel: true, order: 1 },
+          desktop: { slot: 'top-right', showLabel: true, order: 1 }
+        }]
+      }
+    })
+
+    var DEFAULT_CENTER = [-2.464, 54.5585475]
+    var DEFAULT_ZOOM = 14
+
+    var map = new defra.InteractiveMap('map', {
+      behaviour: 'hybrid',
+      mapLabel: 'Land parcels',
+      mapStyle: mapStyles[0],
+      transformRequest: function (url) {
+        if (url.indexOf('https://api.os.uk') !== 0) return { url: url }
+        var withKey = new URL(url)
+        if (!withKey.searchParams.has('key')) {
+          withKey.searchParams.append('key', 'eG9KZx0uIJ8I1XzZiEs3pJoAxJW4PQ9m')
+        }
+        if (!withKey.searchParams.has('srs')) {
+          withKey.searchParams.append('srs', '3857')
+        }
+        return { url: withKey.toString() }
+      },
+      center: DEFAULT_CENTER,
+      zoom: DEFAULT_ZOOM,
+      minZoom: ukCoverZoom(document.getElementById('map').clientWidth, 480) || 6,
+      containerHeight: '480px',
+      plugins: [mapStylesPlugin, datasetsPlugin, interactPlugin]
+    })
+
+    var CLUSTER_ZOOM = 12
+    var CLUSTER_DETAIL_ZOOM = 14
+    var PARCEL_FOCUS_ZOOM = 16
+    var PANEL_ID = 'parcel-info'
+    var saveButton = document.getElementById('save-parcels')
+    var feedback = document.getElementById('map-feedback')
+    var selectedParcel = null
+    var baseMap = null
+    var centerToken = 0
+
+    var clampingView = false
+
+    function clampViewToUk () {
+      if (!baseMap || clampingView || typeof baseMap.getBounds !== 'function') return
+      var bounds = baseMap.getBounds()
+      var west = bounds.getWest()
+      var south = bounds.getSouth()
+      var east = bounds.getEast()
+      var north = bounds.getNorth()
+      var center = baseMap.getCenter()
+      var edge = 0.0005
+      var ukWest = UK_BOUNDS[0][0]
+      var ukSouth = UK_BOUNDS[0][1]
+      var ukEast = UK_BOUNDS[1][0]
+      var ukNorth = UK_BOUNDS[1][1]
+      if (east - west > (ukEast - ukWest) + edge || north - south > (ukNorth - ukSouth) + edge) {
+        var canvas = baseMap.getCanvas()
+        var nextZoom = ukCoverZoom(canvas.clientWidth, canvas.clientHeight)
+        if (nextZoom !== null && baseMap.getZoom() < nextZoom - edge) {
+          clampingView = true
+          baseMap.jumpTo({ zoom: nextZoom })
+          clampingView = false
+        }
+        return
+      }
+      var shiftX = 0
+      var shiftY = 0
+      if (west < ukWest - edge) shiftX += baseMap.project([ukWest, center.lat]).x - baseMap.project([west, center.lat]).x
+      if (east > ukEast + edge) shiftX += baseMap.project([ukEast, center.lat]).x - baseMap.project([east, center.lat]).x
+      if (north > ukNorth + edge) shiftY += baseMap.project([center.lng, ukNorth]).y - baseMap.project([center.lng, north]).y
+      if (south < ukSouth - edge) shiftY += baseMap.project([center.lng, ukSouth]).y - baseMap.project([center.lng, south]).y
+      if (shiftX === 0 && shiftY === 0) return
+      var centerPx = baseMap.project(center)
+      var next = baseMap.unproject([centerPx.x + shiftX, centerPx.y + shiftY])
+      clampingView = true
+      baseMap.jumpTo({ center: [next.lng, next.lat] })
+      clampingView = false
+    }
+
+    function capMapToUk () {
+      if (!baseMap || typeof baseMap.setMaxBounds !== 'function') return
+      baseMap.setMaxBounds(UK_BOUNDS)
+      var canvas = baseMap.getCanvas()
+      var minZoom = ukCoverZoom(canvas.clientWidth, canvas.clientHeight)
+      if (minZoom === null || typeof baseMap.setMinZoom !== 'function') return
+      baseMap.setMinZoom(minZoom)
+      if (baseMap.getZoom() < minZoom) {
+        baseMap.jumpTo({ zoom: minZoom })
+      }
+      clampViewToUk()
+    }
+
+    map.on('map:ready', function (event) {
+      baseMap = event && event.map
+      capMapToUk()
+      if (baseMap && typeof baseMap.on === 'function') {
+        baseMap.on('resize', capMapToUk)
+        baseMap.on('move', clampViewToUk)
+        baseMap.on('style.load', syncAddedParcelLayer)
+        baseMap.on('idle', raiseAddedParcelLayer)
+      }
+      interactPlugin.enable()
+
+      map.addPanel(PANEL_ID, {
+        focus: false,
+        label: 'Selected parcel',
+        html: '<div class="app-parcel-panel"><div class="app-parcel-panel__group"><p class="app-parcel-panel__label">Land parcel reference:</p><p class="app-parcel-panel__value" id="parcel-reference-value"></p></div><div class="app-parcel-panel__group"><p class="app-parcel-panel__label">Total size:</p><p class="app-parcel-panel__value" id="parcel-size-value"></p></div><button class="govuk-button app-parcel-panel__add" type="button" id="add-parcel">Add parcel</button></div>',
+        mobile: { slot: 'left-top', dismissible: true, width: '280px', open: false },
+        tablet: { slot: 'left-top', dismissible: true, width: '280px', open: false },
+        desktop: { slot: 'left-top', dismissible: true, width: '280px', open: false }
+      })
+    })
+
+    map.on('interact:selectionchange', function (event) {
+      var selected = event.selectedFeatures || []
+      if (selected.length > 0) {
+        selectedParcel = selected[0].properties.name
+        document.getElementById('parcel-reference-value').textContent = selectedParcel
+        document.getElementById('parcel-size-value').textContent = '0.1654 ha'
+        map.showPanel(PANEL_ID)
+        showAddedSelection = parcelIsAdded(selectedParcel)
+        syncParcelAction()
+        scheduleRaiseAddedParcelLayer()
+        syncAddedLabels()
+        centerOnParcel(selected[0])
+        return
+      }
+      centerToken += 1
+      selectedParcel = null
+      showAddedSelection = false
+      syncParcelAction()
+      syncAddedLabels()
+      scheduleRaiseAddedParcelLayer()
+      map.hidePanel(PANEL_ID)
+    })
+
+    map.on('app:panelclosed', function (event) {
+      if (event.panelId === PANEL_ID) {
+        interactPlugin.clear()
+      }
+    })
+
+    function confirmSelectedParcel () {
+      if (!selectedParcel) return
+      feedback.hidden = false
+      feedback.innerHTML = '<div class="govuk-notification-banner govuk-notification-banner--success govuk-!-margin-top-6" role="alert" aria-labelledby="map-success-title"><div class="govuk-notification-banner__header"><h2 class="govuk-notification-banner__title" id="map-success-title">Success</h2></div><div class="govuk-notification-banner__content"><p class="govuk-notification-banner__heading" tabindex="-1">You have selected ' + selectedParcel + '</p></div></div>'
+      feedback.querySelector('.govuk-notification-banner__heading').focus()
+    }
+
+    saveButton.addEventListener('click', confirmSelectedParcel)
+
+    var PARCEL_HECTARES = 0.1654
+    var addedParcels = []
+
+    function formatHectares (value) {
+      return String(Math.round(value * 10000) / 10000)
+    }
+
+    function escapeHtml (value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+    }
+
+    function renderSelectedParcels () {
+      var container = document.getElementById('selected-parcels')
+      var list = document.getElementById('selected-parcels-list')
+      var count = document.getElementById('selected-parcels-count')
+      if (addedParcels.length === 0) {
+        container.hidden = true
+        list.innerHTML = ''
+        count.textContent = ''
+        return
+      }
+      var total = formatHectares(addedParcels.length * PARCEL_HECTARES)
+      count.textContent = addedParcels.length + ' selected (' + total + ' ha total)'
+      list.innerHTML = addedParcels.map(function (reference) {
+        var safe = escapeHtml(reference)
+        return '<li class="app-selected-parcels__chip"><span class="app-selected-parcels__reference">' + safe + '</span><button class="app-selected-parcels__remove" type="button" data-reference="' + safe + '"><img src="/public/images/icon-remove.svg" alt="" width="20" height="20"><span class="govuk-visually-hidden">Remove ' + safe + '</span></button></li>'
+      }).join('')
+      container.hidden = false
+    }
+
+    var ADDED_PARCEL_SOURCE = 'added-field-parcels'
+    var ADDED_PARCEL_FILL = 'added-field-parcels-fill'
+    var ADDED_PARCEL_LINE = 'added-field-parcels-line'
+    var HIGHLIGHT_FILL = 'selected-highlight-field-parcels-fill'
+    var HIGHLIGHT_LINE = 'selected-highlight-field-parcels-line'
+    var addedLayerFrame = 0
+    var showAddedSelection = false
+
+    function parcelIsAdded (reference) {
+      return addedParcels.indexOf(reference) !== -1
+    }
+
+    function syncParcelAction () {
+      var button = document.getElementById('add-parcel')
+      if (!button) return
+      var added = !!(selectedParcel && parcelIsAdded(selectedParcel))
+      button.textContent = added ? 'Remove parcel' : 'Add parcel'
+      button.classList.toggle('govuk-button--secondary', added)
+    }
+
+    function raiseAddedParcelLayer () {
+      if (!baseMap || typeof baseMap.getLayer !== 'function') return
+      if (!baseMap.getLayer(ADDED_PARCEL_FILL) || !baseMap.getLayer(ADDED_PARCEL_LINE)) return
+      var style = baseMap.getStyle()
+      var layers = style && style.layers
+      if (!layers || !layers.length) return
+      var wanted = [ADDED_PARCEL_FILL, ADDED_PARCEL_LINE]
+      if (showAddedSelection && baseMap.getLayer(HIGHLIGHT_FILL) && baseMap.getLayer(HIGHLIGHT_LINE)) {
+        wanted.push(HIGHLIGHT_FILL, HIGHLIGHT_LINE)
+      }
+      var tail = []
+      for (var i = layers.length - wanted.length; i < layers.length; i++) {
+        if (i >= 0) tail.push(layers[i].id)
+      }
+      var already = wanted.every(function (id, index) { return tail[index] === id })
+      if (already) return
+      wanted.forEach(function (id) {
+        baseMap.moveLayer(id)
+      })
+    }
+
+    function scheduleRaiseAddedParcelLayer () {
+      if (addedLayerFrame) return
+      addedLayerFrame = window.requestAnimationFrame(function () {
+        addedLayerFrame = window.requestAnimationFrame(function () {
+          addedLayerFrame = 0
+          raiseAddedParcelLayer()
+        })
+      })
+    }
+
+    function syncAddedParcelLayer () {
+      if (!baseMap || typeof baseMap.addSource !== 'function' || !baseMap.getStyle()) return
+      var collection = {
+        type: 'FeatureCollection',
+        features: window.FIELD_PARCELS.features.filter(function (feature) {
+          return parcelIsAdded(feature.properties.name)
+        }).map(function (feature) {
+          return {
+            type: 'Feature',
+            id: feature.id,
+            properties: { name: feature.properties.name },
+            geometry: feature.geometry
+          }
+        })
+      }
+      if (!baseMap.getSource(ADDED_PARCEL_SOURCE)) {
+        baseMap.addSource(ADDED_PARCEL_SOURCE, { type: 'geojson', data: collection })
+      } else {
+        baseMap.getSource(ADDED_PARCEL_SOURCE).setData(collection)
+      }
+      if (!baseMap.getLayer(ADDED_PARCEL_FILL)) {
+        baseMap.addLayer({
+          id: ADDED_PARCEL_FILL,
+          type: 'fill',
+          source: ADDED_PARCEL_SOURCE,
+          minzoom: 0,
+          paint: { 'fill-color': '#1d70b8' }
+        })
+      }
+      if (!baseMap.getLayer(ADDED_PARCEL_LINE)) {
+        baseMap.addLayer({
+          id: ADDED_PARCEL_LINE,
+          type: 'line',
+          source: ADDED_PARCEL_SOURCE,
+          minzoom: 0,
+          paint: { 'line-color': '#003078', 'line-width': 2 }
+        })
+      }
+      scheduleRaiseAddedParcelLayer()
+      syncAddedLabels()
+    }
+
+    function syncParcelListChecks () {
+      document.querySelectorAll('.app-parcel-list__input').forEach(function (input) {
+        input.checked = parcelIsAdded(input.value)
+      })
+    }
+
+    function resetMapView () {
+      centerToken += 1
+      if (!baseMap || typeof baseMap.easeTo !== 'function' || typeof baseMap.project !== 'function') {
+        map.setView({ center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM })
+        return
+      }
+      var current = baseMap.project(baseMap.getCenter())
+      var target = baseMap.project(DEFAULT_CENTER)
+      var distance = Math.hypot(target.x - current.x, target.y - current.y)
+      var zoomDelta = Math.abs(baseMap.getZoom() - DEFAULT_ZOOM)
+      if (distance < 1 && zoomDelta < 0.01) return
+      var travel = distance + zoomDelta * 220
+      baseMap.easeTo({
+        center: DEFAULT_CENTER,
+        zoom: DEFAULT_ZOOM,
+        duration: Math.round(Math.min(1000, Math.max(450, travel * 1.6))),
+        easing: function (t) { return 1 - Math.pow(1 - t, 3) }
+      })
+    }
+
+    function commitAddedParcels () {
+      var cleared = addedParcels.length === 0
+      renderSelectedParcels()
+      syncAddedParcelLayer()
+      syncParcelAction()
+      syncParcelListChecks()
+      if (cleared) resetMapView()
+    }
+
+    function addSelectedParcel () {
+      if (!selectedParcel || parcelIsAdded(selectedParcel)) return
+      addedParcels.push(selectedParcel)
+      showAddedSelection = false
+      commitAddedParcels()
+    }
+
+    function removeAddedParcel (reference) {
+      addedParcels = addedParcels.filter(function (item) {
+        return item !== reference
+      })
+      if (reference === selectedParcel) showAddedSelection = false
+      commitAddedParcels()
+    }
+
+    document.getElementById('map').addEventListener('click', function (event) {
+      if (event.target.closest('#add-parcel')) {
+        event.preventDefault()
+        if (selectedParcel && parcelIsAdded(selectedParcel)) removeAddedParcel(selectedParcel)
+        else addSelectedParcel()
+      }
+    })
+
+    document.getElementById('selected-parcels').addEventListener('click', function (event) {
+      var button = event.target.closest('.app-selected-parcels__remove')
+      if (!button) return
+      removeAddedParcel(button.getAttribute('data-reference'))
+    })
+
+    document.getElementById('clear-parcels').addEventListener('click', function (event) {
+      event.preventDefault()
+      addedParcels = []
+      commitAddedParcels()
+      map.hidePanel(PANEL_ID)
+    })
+
+    function pointInRing (point, ring) {
+      var inside = false
+      for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        var xi = ring[i][0]
+        var yi = ring[i][1]
+        var xj = ring[j][0]
+        var yj = ring[j][1]
+        var crosses = (yi > point[1]) !== (yj > point[1])
+        if (crosses && point[0] < ((xj - xi) * (point[1] - yi)) / (yj - yi) + xi) inside = !inside
+      }
+      return inside
+    }
+
+    function parcelPoint (feature) {
+      var ring = feature.geometry.coordinates[0]
+      var lng = 0
+      var lat = 0
+      var count = ring.length - 1
+      for (var i = 0; i < count; i++) {
+        lng += ring[i][0]
+        lat += ring[i][1]
+      }
+      return [lng / count, lat / count]
+    }
+
+    function centerOnParcel (feature) {
+      var source = feature
+      if (!source || !source.geometry) {
+        var name = feature && feature.properties && feature.properties.name
+        source = window.FIELD_PARCELS.features.find(function (item) {
+          return item.properties.name === name
+        })
+      }
+      if (!source || !source.geometry) return
+      if (!baseMap || typeof baseMap.easeTo !== 'function' || typeof baseMap.project !== 'function') {
+        map.setView({ center: parcelPoint(source), zoom: PARCEL_FOCUS_ZOOM })
+        return
+      }
+      var token = ++centerToken
+      window.requestAnimationFrame(function () {
+        easeParcelIntoView(source, token, 0)
+      })
+    }
+
+    function easeParcelIntoView (feature, token, attempts) {
+      if (token !== centerToken) return
+      var panel = document.getElementById('map-panel-parcel-info')
+      var panelBox = panel ? panel.getBoundingClientRect() : null
+      if ((!panelBox || panel.hidden || panelBox.height < 1) && attempts < 8) {
+        window.requestAnimationFrame(function () {
+          easeParcelIntoView(feature, token, attempts + 1)
+        })
+        return
+      }
+      var currentZoom = baseMap.getZoom()
+      var centerPx = baseMap.project(baseMap.getCenter())
+      var ring = feature.geometry.coordinates[0]
+      var minX = Infinity
+      var minY = Infinity
+      var maxX = -Infinity
+      var maxY = -Infinity
+      for (var i = 0; i < ring.length; i++) {
+        var point = baseMap.project(ring[i])
+        minX = Math.min(minX, point.x)
+        minY = Math.min(minY, point.y)
+        maxX = Math.max(maxX, point.x)
+        maxY = Math.max(maxY, point.y)
+      }
+      var container = baseMap.getContainer()
+      var containerBox = container.getBoundingClientRect()
+      var scale = containerBox.width ? container.clientWidth / containerBox.width : 1
+      var margin = 8 * scale
+      var gap = 15 * scale
+      var regions = []
+      if (panel && !panel.hidden && panelBox && panelBox.height > 1) {
+        var panelLeft = (panelBox.left - containerBox.left) * scale
+        var panelTop = (panelBox.top - containerBox.top) * scale
+        var panelRight = (panelBox.right - containerBox.left) * scale
+        var panelBottom = (panelBox.bottom - containerBox.top) * scale
+        regions.push({
+          left: panelRight + gap,
+          top: margin,
+          right: container.clientWidth - margin,
+          bottom: container.clientHeight - margin
+        })
+        regions.push({
+          left: margin,
+          top: panelBottom + gap,
+          right: container.clientWidth - margin,
+          bottom: container.clientHeight - margin
+        })
+      }
+      if (!regions.length) {
+        regions.push({
+          left: margin,
+          top: margin,
+          right: container.clientWidth - margin,
+          bottom: container.clientHeight - margin
+        })
+      }
+      var parcelWidth = Math.max(maxX - minX, 1)
+      var parcelHeight = Math.max(maxY - minY, 1)
+      var frame = null
+      regions.forEach(function (region) {
+        var regionWidth = region.right - region.left
+        var regionHeight = region.bottom - region.top
+        if (regionWidth < 40 || regionHeight < 40) return
+        var fit = Math.min(regionWidth / parcelWidth, regionHeight / parcelHeight)
+        if (!frame || fit > frame.fit) frame = { region: region, fit: fit }
+      })
+      if (!frame) return
+      var zoomScale = Math.max(1, frame.fit * 0.88)
+      var targetZoom = currentZoom + (Math.log(zoomScale) / Math.LN2)
+      var scaledCenterX = centerPx.x + (((minX + maxX) / 2) - centerPx.x) * zoomScale
+      var scaledCenterY = centerPx.y + (((minY + maxY) / 2) - centerPx.y) * zoomScale
+      var shiftX = ((frame.region.left + frame.region.right) / 2) - scaledCenterX
+      var shiftY = ((frame.region.top + frame.region.bottom) / 2) - scaledCenterY
+      var distance = Math.hypot(shiftX, shiftY)
+      if (distance < 1 && zoomScale < 1.01) return
+      var next = baseMap.unproject([
+        centerPx.x - shiftX / zoomScale,
+        centerPx.y - shiftY / zoomScale
+      ])
+      var travel = distance + Math.abs(targetZoom - currentZoom) * 220
+      baseMap.easeTo({
+        center: [next.lng, next.lat],
+        zoom: targetZoom,
+        duration: Math.round(Math.min(1000, Math.max(450, travel * 1.6))),
+        easing: function (t) { return 1 - Math.pow(1 - t, 3) }
+      })
+    }
+
+    function buildClusters (features) {
+      var clusters = []
+      features.forEach(function (feature) {
+        var point = parcelPoint(feature)
+        var match = null
+        for (var i = 0; i < clusters.length; i++) {
+          var dx = clusters[i].lng - point[0]
+          var dy = clusters[i].lat - point[1]
+          if ((dx * dx) + (dy * dy) < 0.0064) {
+            match = clusters[i]
+            break
+          }
+        }
+        if (!match) {
+          match = { lng: 0, lat: 0, count: 0, lngSum: 0, latSum: 0 }
+          clusters.push(match)
+        }
+        match.count += 1
+        match.lngSum += point[0]
+        match.latSum += point[1]
+        match.lng = match.lngSum / match.count
+        match.lat = match.latSum / match.count
+      })
+      return clusters
+    }
+
+    function clusterMarker (cluster, index) {
+      var large = cluster.count >= 10
+      var size = large ? 68 : 52
+      var fontSize = large ? 24 : 19
+      var label = cluster.count + (cluster.count === 1 ? ' land parcel' : ' land parcels') + ', zoom in to this group'
+      var style = [
+        'display:block',
+        'width:' + size + 'px',
+        'height:' + size + 'px',
+        'margin:0',
+        'padding:0',
+        'border:2px solid #ffffff',
+        'border-radius:50%',
+        'background:#1d70b8',
+        'color:#ffffff',
+        'font-weight:700',
+        'font-size:' + fontSize + 'px',
+        'line-height:' + (size - 4) + 'px',
+        'font-family:GDS Transport,Arial,sans-serif',
+        'text-align:center',
+        'cursor:pointer',
+        'box-sizing:border-box'
+      ].join(';')
+      return {
+        size: size,
+        svg: '<foreignObject x="0" y="0" width="' + size + '" height="' + size + '"><button xmlns="http://www.w3.org/1999/xhtml" type="button" data-cluster="' + index + '" aria-label="' + label + '" style="' + style + '">' + cluster.count + '</button></foreignObject>'
+      }
+    }
+
+    var clusters = buildClusters(window.FIELD_PARCELS.features)
+    var clustersShown = false
+    var mapEl = document.getElementById('map')
+
+    function syncClusters (view) {
+      if (!view || typeof view.zoom !== 'number') return
+      var show = view.zoom < CLUSTER_ZOOM
+      if (show === clustersShown) return
+      clustersShown = show
+      clusters.forEach(function (cluster, index) {
+        var id = 'cluster-' + index
+        if (!show) {
+          map.removeMarker(id)
+          return
+        }
+        var marker = clusterMarker(cluster, index)
+        map.addMarker(id, [cluster.lng, cluster.lat], {
+          svgContent: marker.svg,
+          viewBox: '0 0 ' + marker.size + ' ' + marker.size,
+          anchor: [0.5, 0.5],
+          backgroundColor: '#1d70b8',
+          foregroundColor: '#ffffff',
+          haloColor: '#ffffff'
+        })
+      })
+      window.requestAnimationFrame(function () {
+        clusters.forEach(function (cluster, index) {
+          var marker = document.getElementById('map-marker-cluster-' + index)
+          if (marker) marker.removeAttribute('aria-hidden')
+        })
+      })
+    }
+
+    function zoomToCluster (index) {
+      var cluster = clusters[index]
+      if (!cluster) return
+      map.setView({ center: [cluster.lng, cluster.lat], zoom: CLUSTER_DETAIL_ZOOM })
+    }
+
+    mapEl.addEventListener('click', function (event) {
+      if (showAddedSelection || !selectedParcel || !parcelIsAdded(selectedParcel) || !baseMap) return
+      if (event.target.closest('button, a, input, label')) return
+      var canvas = typeof baseMap.getCanvas === 'function' ? baseMap.getCanvas() : null
+      if (!canvas || typeof baseMap.unproject !== 'function') return
+      var rect = canvas.getBoundingClientRect()
+      var x = event.clientX - rect.left
+      var y = event.clientY - rect.top
+      if (x < 0 || y < 0 || x > rect.width || y > rect.height) return
+      var lngLat = baseMap.unproject([x, y])
+      var feature = window.FIELD_PARCELS.features.find(function (item) {
+        return item.properties.name === selectedParcel
+      })
+      var ring = feature && feature.geometry && feature.geometry.coordinates && feature.geometry.coordinates[0]
+      if (!ring || !pointInRing([lngLat.lng, lngLat.lat], ring)) return
+      event.preventDefault()
+      event.stopPropagation()
+      showAddedSelection = true
+      scheduleRaiseAddedParcelLayer()
+      syncAddedLabels()
+    }, true)
+
+    mapEl.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-cluster]')
+      if (!button || !mapEl.contains(button)) return
+      event.preventDefault()
+      event.stopPropagation()
+      zoomToCluster(Number(button.getAttribute('data-cluster')))
+    })
+
+    mapEl.addEventListener('keydown', function (event) {
+      if (event.key !== 'Enter' && event.key !== ' ') return
+      var button = event.target.closest('[data-cluster]')
+      if (!button || !mapEl.contains(button)) return
+      event.preventDefault()
+      zoomToCluster(Number(button.getAttribute('data-cluster')))
+    })
+
+    function parcelLabel (name, added) {
+      var width = 156
+      var height = 32
+      var text = String(name).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      var highlighted = showAddedSelection && name === selectedParcel
+      var blue = added && !highlighted
+      var fill = blue ? '#ffffff' : '#0b0c0c'
+      var stroke = blue ? '#003078' : '#ffffff'
+      return {
+        width: width,
+        height: height,
+        svg: '<text x="' + (width / 2) + '" y="' + (height / 2) + '" text-anchor="middle" dominant-baseline="central" fill="' + fill + '" stroke="' + stroke + '" stroke-width="4" paint-order="stroke" font-size="16" font-weight="700" font-family="GDS Transport, Arial, sans-serif" pointer-events="none">' + text + '</text>'
+      }
+    }
+
+    function syncAddedLabels () {
+      if (!labelsShown || typeof map.updateMarker !== 'function') return
+      window.FIELD_PARCELS.features.forEach(function (feature) {
+        var label = parcelLabel(feature.properties.name, parcelIsAdded(feature.properties.name))
+        map.updateMarker('parcel-label-' + feature.id, {
+          svgContent: label.svg,
+          viewBox: '0 0 ' + label.width + ' ' + label.height,
+          anchor: [0.5, 0.5]
+        })
+      })
+    }
+
+    var labelsShown = false
+
+    function syncLabels (view) {
+      if (!view || typeof view.zoom !== 'number') return
+      var show = view.zoom >= CLUSTER_DETAIL_ZOOM
+      if (show === labelsShown) return
+      labelsShown = show
+      window.FIELD_PARCELS.features.forEach(function (feature) {
+        var id = 'parcel-label-' + feature.id
+        if (!show) {
+          map.removeMarker(id)
+          return
+        }
+        var label = parcelLabel(feature.properties.name, parcelIsAdded(feature.properties.name))
+        map.addMarker(id, parcelPoint(feature), {
+          svgContent: label.svg,
+          viewBox: '0 0 ' + label.width + ' ' + label.height,
+          anchor: [0.5, 0.5]
+        })
+      })
+    }
+
+    function syncMapOverlays (view) {
+      syncClusters(view)
+      syncLabels(view)
+    }
+
+    map.on('map:move', syncMapOverlays)
+    map.on('map:moveend', syncMapOverlays)
+
+    var LIST_PAGE_SIZE = 8
+    var LIST_PARCEL_COUNT = 32
+    var listPage = 1
+    var listSearchQuery = ''
+    var mapSearchMiss = false
+    var paginationPrevIcon = '<svg class="govuk-pagination__icon govuk-pagination__icon--prev" xmlns="http://www.w3.org/2000/svg" height="13" width="15" aria-hidden="true" focusable="false" viewBox="0 0 15 13"><path d="m6.5938-0.0078125-6.7266 6.7266 6.7441 6.4062 1.377-1.449-4.1856-3.9768h12.896v-2h-12.984l4.2931-4.293-1.414-1.414z"></path></svg>'
+    var paginationNextIcon = '<svg class="govuk-pagination__icon govuk-pagination__icon--next" xmlns="http://www.w3.org/2000/svg" height="13" width="15" aria-hidden="true" focusable="false" viewBox="0 0 15 13"><path d="m8.107-0.0078125-1.4136 1.414 4.2926 4.293h-12.986v2h12.896l-4.1855 3.9766 1.377 1.4492 6.7441-6.4062-6.7246-6.7266z"></path></svg>'
+
+    function featureByName (name) {
+      if (!window.FIELD_PARCELS) return null
+      for (var i = 0; i < window.FIELD_PARCELS.features.length; i++) {
+        if (window.FIELD_PARCELS.features[i].properties.name === name) return window.FIELD_PARCELS.features[i]
+      }
+      return null
+    }
+
+    function compactReference (value) {
+      return String(value || '').toLowerCase().replace(/\s+/g, '')
+    }
+
+    function listParcels () {
+      if (!window.FIELD_PARCELS) return []
+      var features = window.FIELD_PARCELS.features.slice(0, LIST_PARCEL_COUNT)
+      var included = {}
+      features.forEach(function (feature) {
+        included[feature.properties.name] = true
+      })
+      addedParcels.forEach(function (name) {
+        if (included[name]) return
+        var feature = featureByName(name)
+        if (!feature) return
+        features.push(feature)
+        included[name] = true
+      })
+      if (listSearchQuery.length >= 3) {
+        features = features.filter(function (feature) {
+          return compactReference(feature.properties.name).indexOf(listSearchQuery) !== -1
+        })
+      }
+      return features
+    }
+
+    function frameFeatures (features) {
+      if (!features || !features.length || !baseMap) return
+      var west = Infinity
+      var south = Infinity
+      var east = -Infinity
+      var north = -Infinity
+      features.forEach(function (feature) {
+        var ring = feature && feature.geometry && feature.geometry.coordinates && feature.geometry.coordinates[0]
+        if (!ring) return
+        for (var i = 0; i < ring.length; i++) {
+          west = Math.min(west, ring[i][0])
+          south = Math.min(south, ring[i][1])
+          east = Math.max(east, ring[i][0])
+          north = Math.max(north, ring[i][1])
+        }
+      })
+      if (!isFinite(west) || typeof baseMap.cameraForBounds !== 'function' || typeof baseMap.easeTo !== 'function') return
+      var padding = 48
+      var panel = document.getElementById('map-panel-parcel-info')
+      var panelBox = panel && !panel.hidden ? panel.getBoundingClientRect() : null
+      if (panelBox && panelBox.height > 1 && typeof baseMap.getContainer === 'function') {
+        var containerBox = baseMap.getContainer().getBoundingClientRect()
+        padding = {
+          top: 48,
+          right: 48,
+          bottom: 48,
+          left: Math.max(48, panelBox.right - containerBox.left + 15)
+        }
+      }
+      var camera = baseMap.cameraForBounds([[west, south], [east, north]], {
+        padding: padding,
+        maxZoom: PARCEL_FOCUS_ZOOM
+      })
+      if (!camera) return
+      centerToken += 1
+      var current = typeof baseMap.project === 'function' ? baseMap.project(baseMap.getCenter()) : null
+      var target = current ? baseMap.project(camera.center) : null
+      var distance = current && target ? Math.hypot(target.x - current.x, target.y - current.y) : 1
+      var zoomDelta = Math.abs(baseMap.getZoom() - camera.zoom)
+      if (distance < 1 && zoomDelta < 0.01) return
+      var travel = distance + zoomDelta * 220
+      baseMap.easeTo({
+        center: camera.center,
+        zoom: camera.zoom,
+        duration: Math.round(Math.min(1000, Math.max(450, travel * 1.6))),
+        easing: function (t) { return 1 - Math.pow(1 - t, 3) }
+      })
+    }
+
+    function revealAddedParcelsOnMap () {
+      if (!addedParcels.length) return
+      var features = []
+      addedParcels.forEach(function (name) {
+        var feature = featureByName(name)
+        if (feature) features.push(feature)
+      })
+      frameFeatures(features)
+    }
+
+    function paginationAnchor (page, content) {
+      return '<a class="govuk-link govuk-pagination__link" href="#parcel-list" data-page="' + page + '">' + content + '</a>'
+    }
+
+    function renderParcelPagination (pages) {
+      var nav = document.getElementById('parcel-list-pagination')
+      if (!nav) return
+      var html = ''
+      if (listPage > 1) {
+        html += '<div class="govuk-pagination__prev">' + paginationAnchor(listPage - 1, paginationPrevIcon + '<span class="govuk-pagination__link-title">Previous<span class="govuk-visually-hidden"> page</span></span>') + '</div>'
+      }
+      html += '<ul class="govuk-pagination__list">'
+      for (var page = 1; page <= pages; page++) {
+        var current = page === listPage
+        html += '<li class="govuk-pagination__item' + (current ? ' govuk-pagination__item--current' : '') + '">'
+        html += '<a class="govuk-link govuk-pagination__link" href="#parcel-list" data-page="' + page + '" aria-label="Page ' + page + '"' + (current ? ' aria-current="page"' : '') + '>' + page + '</a>'
+        html += '</li>'
+      }
+      html += '</ul>'
+      if (listPage < pages) {
+        html += '<div class="govuk-pagination__next">' + paginationAnchor(listPage + 1, '<span class="govuk-pagination__link-title">Next<span class="govuk-visually-hidden"> page</span></span>' + paginationNextIcon) + '</div>'
+      }
+      nav.innerHTML = html
+    }
+
+    function renderParcelList () {
+      var body = document.getElementById('parcel-list-body')
+      var count = document.getElementById('parcel-list-count')
+      var parcels = listParcels()
+      if (!body) return
+      var pages = Math.max(1, Math.ceil(parcels.length / LIST_PAGE_SIZE))
+      if (listPage > pages) listPage = pages
+      if (listPage < 1) listPage = 1
+      var start = (listPage - 1) * LIST_PAGE_SIZE
+      var pageItems = parcels.slice(start, start + LIST_PAGE_SIZE)
+      if (count) {
+        var from = pageItems.length ? start + 1 : 0
+        var to = start + pageItems.length
+        count.textContent = 'Showing ' + from + ' to ' + to + ' of ' + parcels.length + ' parcels'
+      }
+      body.innerHTML = pageItems.map(function (feature) {
+        var name = feature.properties.name
+        var safe = escapeHtml(name)
+        var checked = parcelIsAdded(name) ? ' checked' : ''
+        return '<tr class="govuk-table__row"><td class="govuk-table__cell"><div class="govuk-checkboxes govuk-checkboxes--small"><div class="govuk-checkboxes__item"><input class="govuk-checkboxes__input app-parcel-list__input" id="parcel-list-' + feature.id + '" name="parcels" type="checkbox" value="' + safe + '"' + checked + '><label class="govuk-label govuk-checkboxes__label" for="parcel-list-' + feature.id + '"><span class="govuk-visually-hidden">Select ' + safe + '</span></label></div></div></td><td class="govuk-table__cell">' + safe + '</td><td class="govuk-table__cell">0.1654 ha</td></tr>'
+      }).join('')
+      renderParcelPagination(pages)
+    }
+
+    function showParcelList (showList) {
+      var listView = document.getElementById('parcel-list-view')
+      var mapView = document.getElementById('parcel-map-view')
+      var label = document.getElementById('toggle-parcel-view-label')
+      var icon = document.getElementById('toggle-parcel-view-icon')
+      listView.hidden = !showList
+      mapView.classList.toggle('app-parcel-map-view--inactive', showList)
+      mapView.setAttribute('aria-hidden', showList ? 'true' : 'false')
+      listView.setAttribute('aria-hidden', showList ? 'false' : 'true')
+      label.textContent = showList ? 'Show as a map' : 'Show as a list'
+      icon.src = showList ? '/public/images/icon-map-marker.svg' : '/public/images/icon-list.svg'
+      icon.width = 24
+      icon.height = 24
+      if (showList) {
+        listPage = 1
+        applyListFilter()
+        return
+      }
+      if (!mapSearchMiss) {
+        document.getElementById('parcel-no-results').hidden = true
+        document.querySelector('.app-parcel-views').classList.remove('app-parcel-views--compact')
+      }
+      if (baseMap && typeof baseMap.resize === 'function') {
+        window.requestAnimationFrame(function () {
+          baseMap.resize()
+          if (typeof baseMap.triggerRepaint === 'function') baseMap.triggerRepaint()
+          revealAddedParcelsOnMap()
+        })
+      }
+    }
+
+    document.getElementById('toggle-parcel-view').addEventListener('click', function (event) {
+      event.preventDefault()
+      showParcelList(document.getElementById('parcel-list-view').hidden)
+    })
+
+    document.getElementById('parcel-list-view').addEventListener('click', function (event) {
+      var link = event.target.closest('.govuk-pagination a')
+      if (!link) return
+      event.preventDefault()
+      var page = Number(link.getAttribute('data-page'))
+      if (!page || page === listPage) return
+      listPage = page
+      renderParcelList()
+      document.getElementById('parcel-list-count').scrollIntoView({ block: 'nearest' })
+    })
+
+    document.getElementById('parcel-list-view').addEventListener('change', function (event) {
+      var input = event.target.closest('.app-parcel-list__input')
+      if (!input) return
+      if (input.checked) {
+        if (!parcelIsAdded(input.value)) {
+          addedParcels.push(input.value)
+          if (input.value === selectedParcel) showAddedSelection = false
+          commitAddedParcels()
+        }
+        return
+      }
+      if (parcelIsAdded(input.value)) removeAddedParcel(input.value)
+    })
+
+    renderParcelList()
+
+    function restoreParcelViews () {
+      document.getElementById('parcel-no-results').hidden = true
+      document.querySelector('.app-parcel-views').classList.remove('app-parcel-views--compact')
+      if (baseMap && typeof baseMap.resize === 'function') {
+        window.requestAnimationFrame(function () {
+          baseMap.resize()
+        })
+      }
+    }
+
+    function showNoResults () {
+      var result = document.getElementById('map-search-result')
+      result.hidden = true
+      result.textContent = ''
+      document.getElementById('parcel-no-results').hidden = false
+      document.querySelector('.app-parcel-views').classList.add('app-parcel-views--compact')
+    }
+
+    function applyListFilter () {
+      var compact = compactReference(document.getElementById('parcel-reference').value)
+      listSearchQuery = compact.length >= 3 ? compact : ''
+      listPage = 1
+      if (listSearchQuery && listParcels().length === 0) {
+        showNoResults()
+        return
+      }
+      document.getElementById('parcel-no-results').hidden = true
+      document.querySelector('.app-parcel-views').classList.remove('app-parcel-views--compact')
+      renderParcelList()
+    }
+
+    function applyMapSearch () {
+      var query = document.getElementById('parcel-reference').value.trim()
+      var result = document.getElementById('map-search-result')
+      var compact = compactReference(query)
+      if (!compact) {
+        mapSearchMiss = false
+        result.hidden = true
+        result.textContent = ''
+        restoreParcelViews()
+        return
+      }
+      var match = null
+      if (window.FIELD_PARCELS) {
+        for (var i = 0; i < window.FIELD_PARCELS.features.length; i++) {
+          if (compactReference(window.FIELD_PARCELS.features[i].properties.name) === compact) {
+            match = window.FIELD_PARCELS.features[i]
+            break
+          }
+        }
+      }
+      if (!match) {
+        mapSearchMiss = true
+        showNoResults()
+        return
+      }
+      mapSearchMiss = false
+      restoreParcelViews()
+      result.hidden = false
+      result.textContent = 'Showing land parcel ' + match.properties.name
+      frameFeatures([match])
+    }
+
+    function syncSearchClear () {
+      var input = document.getElementById('parcel-reference')
+      document.getElementById('clear-parcel-input').hidden = input.value.length === 0
+    }
+
+    function clearParcelSearch () {
+      document.getElementById('parcel-reference').value = ''
+      listSearchQuery = ''
+      mapSearchMiss = false
+      var result = document.getElementById('map-search-result')
+      result.hidden = true
+      result.textContent = ''
+      syncSearchClear()
+      restoreParcelViews()
+      if (!document.getElementById('parcel-list-view').hidden) {
+        listPage = 1
+        renderParcelList()
+      }
+      document.getElementById('parcel-reference').focus()
+    }
+
+    document.getElementById('clear-parcel-search').addEventListener('click', function (event) {
+      event.preventDefault()
+      clearParcelSearch()
+    })
+
+    document.getElementById('clear-parcel-input').addEventListener('click', function () {
+      clearParcelSearch()
+    })
+
+    document.getElementById('parcel-reference').addEventListener('input', function () {
+      syncSearchClear()
+      if (document.getElementById('parcel-list-view').hidden) return
+      applyListFilter()
+    })
+
+    document.getElementById('parcel-search').addEventListener('submit', function (event) {
+      event.preventDefault()
+      if (!document.getElementById('parcel-list-view').hidden) {
+        applyListFilter()
+        return
+      }
+      applyMapSearch()
+    })
+  </script>
+{% endblock %}
