@@ -93,19 +93,29 @@
           </tr>
         </thead>
         <tbody class="govuk-table__body">
-          {% for index in range(1, 9) %}
+          {% set parcelReferences = [
+            "PF 2617 0561",
+            "PF 0173 0970",
+            "PF 0346 1379",
+            "PF 0519 1788",
+            "PF 0692 2197",
+            "PF 0865 2606",
+            "PF 1038 3015",
+            "PF 1211 3424"
+          ] %}
+          {% for reference in parcelReferences %}
             <tr class="govuk-table__row">
               <td class="govuk-table__cell">
                 <div class="govuk-checkboxes govuk-checkboxes--small">
                   <div class="govuk-checkboxes__item">
-                    <input class="govuk-checkboxes__input" id="parcel-{{ index }}" name="parcels" type="checkbox" value="{{ index }}">
-                    <label class="govuk-label govuk-checkboxes__label" for="parcel-{{ index }}">
-                      <span class="govuk-visually-hidden">Select PF 2617 0561</span>
+                    <input class="govuk-checkboxes__input" id="parcel-{{ loop.index }}" name="parcels" type="checkbox" value="{{ reference }}">
+                    <label class="govuk-label govuk-checkboxes__label" for="parcel-{{ loop.index }}">
+                      <span class="govuk-visually-hidden">Select {{ reference }}</span>
                     </label>
                   </div>
                 </div>
               </td>
-              <td class="govuk-table__cell">PF 2617 0561</td>
+              <td class="govuk-table__cell">{{ reference }}</td>
               <td class="govuk-table__cell">0.1654 ha</td>
             </tr>
           {% endfor %}

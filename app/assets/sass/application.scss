@@ -247,8 +247,54 @@
   }
 }
 
+.app-map-frame {
+  position: relative;
+}
+
 .app-map {
   position: relative;
+}
+
+.app-view-all {
+  position: absolute;
+  z-index: 2;
+  left: 15px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  background: #fff;
+  box-shadow: 0 -2px 20px rgba(0, 0, 0, 0.1), 0 0 12px rgba(0, 0, 0, 0.1);
+  color: #0b0c0c;
+  font-family: "GDS Transport", arial, sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.app-view-all svg {
+  display: block;
+  flex: none;
+}
+
+.app-view-all:hover {
+  background-color: #f3f2f1;
+}
+
+.app-view-all:focus {
+  outline: 3px solid #fd0;
+  outline-offset: 0;
+  box-shadow: inset 0 0 0 1px #0b0c0c;
+}
+
+#map .im-c-logo {
+  margin-left: 210px;
 }
 
 .app-selected-parcels {
