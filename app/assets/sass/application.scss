@@ -278,6 +278,10 @@
   cursor: pointer;
 }
 
+.app-view-all[hidden] {
+  display: none;
+}
+
 .app-view-all svg {
   display: block;
   flex: none;
