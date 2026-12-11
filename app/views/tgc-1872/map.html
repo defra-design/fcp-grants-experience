@@ -11,6 +11,7 @@
   <link href="/plugin-assets/%40defra%2Finteractive-map/dist/css/index.css" rel="stylesheet" type="text/css">
   <link href="/plugin-assets/%40defra%2Finteractive-map/plugins/datasets/dist/css/index.css" rel="stylesheet" type="text/css">
   <link href="/plugin-assets/%40defra%2Finteractive-map/plugins/map-styles/dist/css/index.css" rel="stylesheet" type="text/css">
+  <link href="/plugin-assets/%40defra%2Finteractive-map/plugins/map-key/dist/css/index.css" rel="stylesheet" type="text/css">
 {% endblock %}
 
 {% block content %}
@@ -161,6 +162,7 @@
   <script src="/plugin-assets/%40defra%2Finteractive-map/plugins/datasets/dist/umd/index.js"></script>
   <script src="/plugin-assets/%40defra%2Finteractive-map/plugins/interact/dist/umd/index.js"></script>
   <script src="/plugin-assets/%40defra%2Finteractive-map/plugins/map-styles/dist/umd/index.js"></script>
+  <script src="/plugin-assets/%40defra%2Finteractive-map/plugins/map-key/dist/umd/index.js"></script>
   <script>
     var assetPath = '/plugin-assets/%40defra%2Finteractive-map/assets/images'
     var attribution = 'Contains OS data © Crown copyright and database rights 2026'
@@ -294,6 +296,23 @@
       ]
     })
 
+    var mapKeyPlugin = defra.mapKeyPlugin({
+      manifest: {
+        buttons: [{
+          id: 'mapKey',
+          mobile: { slot: 'top-right', showLabel: true, order: 2 },
+          tablet: { slot: 'top-right', showLabel: true, order: 2 },
+          desktop: { slot: 'top-right', showLabel: true, order: 2 }
+        }],
+        panels: [{
+          id: 'mapKey',
+          mobile: { slot: 'right-top', width: '280px' },
+          tablet: { slot: 'right-top', width: '280px' },
+          desktop: { slot: 'right-top', width: '280px' }
+        }]
+      }
+    })
+
     var mapStylesPlugin = defra.mapStylesPlugin({
       mapStyles: mapStyles,
       manifest: {
@@ -331,7 +350,7 @@
       zoom: DEFAULT_ZOOM,
       minZoom: UK_MIN_ZOOM,
       containerHeight: '480px',
-      plugins: [mapStylesPlugin, datasetsPlugin, interactPlugin]
+      plugins: [mapStylesPlugin, mapKeyPlugin, datasetsPlugin, interactPlugin]
     })
 
     var PARCEL_FOCUS_ZOOM = 16
@@ -398,6 +417,41 @@
       }
       clampViewToUk()
     }
+
+    map.on('map-key:ready', function () {
+      window.setTimeout(function () {
+        if (mapKeyPlugin.keyAdded || typeof mapKeyPlugin.addSymbol !== 'function') return
+        mapKeyPlugin.keyAdded = true
+        ;[
+          {
+            id: 'parcel-available',
+            label: 'Available',
+            style: { fill: 'rgba(29, 112, 184, 0.1)', stroke: '#1d70b8', strokeWidth: 2 }
+          },
+          {
+            id: 'parcel-selected',
+            label: 'Selected',
+            style: { fill: '#ffdd00', stroke: '#0b0c0c', strokeWidth: 2 }
+          },
+          {
+            id: 'parcel-added',
+            label: 'Added to application',
+            style: { fill: '#1d70b8', stroke: '#003078', strokeWidth: 2 }
+          }
+        ].forEach(function (item) {
+          mapKeyPlugin.addSymbol(Object.assign({ groupLabel: 'Multi-select' }, item))
+        })
+        mapKeyPlugin.addSymbol({
+          id: 'parcel-group',
+          label: 'Group of land parcels (select to zoom in)',
+          hasSymbol: true,
+          style: {
+            symbolViewBox: '0 0 32 32',
+            symbolSvgContent: '<circle cx="16" cy="16" r="12" fill="#1d70b8" stroke="#ffffff" stroke-width="2"/><foreignObject x="4" y="4" width="24" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="box-sizing:border-box;width:24px;height:24px;display:flex;align-items:center;justify-content:center;margin:0;padding:0;color:#ffffff;font-weight:700;font-size:13px;line-height:13px;font-family:GDS Transport,Arial,sans-serif;">3</div></foreignObject>'
+          }
+        })
+      }, 0)
+    })
 
     map.on('map:ready', function (event) {
       baseMap = event && event.map
