@@ -544,15 +544,17 @@
 
     var viewAllButton = document.getElementById('view-all-parcels')
 
-    function syncViewAllWithNav () {
+    function syncViewAll () {
       var nav = document.querySelector('#map button[aria-controls$="map-controls-content"]')
-      viewAllButton.hidden = !!(nav && nav.getAttribute('aria-expanded') === 'true')
+      var navOpen = !!(nav && nav.getAttribute('aria-expanded') === 'true')
+      var panelOpen = !!document.querySelector('#map .im-c-panel[id^="map-panel-"]:not([hidden])')
+      viewAllButton.hidden = navOpen || panelOpen
     }
 
-    new MutationObserver(syncViewAllWithNav).observe(document.getElementById('map'), {
+    new MutationObserver(syncViewAll).observe(document.getElementById('map'), {
       attributes: true,
       subtree: true,
-      attributeFilter: ['aria-expanded']
+      attributeFilter: ['aria-expanded', 'hidden']
     })
 
     function confirmSelectedParcel () {
